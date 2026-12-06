@@ -51,7 +51,7 @@
             box-shadow: 0 0 25px rgba(255, 0, 0, 0.4);
         }
 
-        /* ALTERAÇÃO: Adicionado seletor 'video' para compartilhar o mesmo estilo da imagem */
+        /* Estilo compartilhado para imagens e vídeos */
         .data-card img, .data-card video {
             width: 250px;
             height: 200px;
@@ -174,28 +174,28 @@
             {
                 "nome": "MG FACA NA CAVEIRA DESEJA UM FELIZ ANO NOVO A TODOS OS IRMÃOS ! ",
                 "data": "31-12",
-                "foto": "DATAS_COMEMORATIVAS_EVENTOS/FLYER_DE_ANO_NOVO.mp4", // O sistema agora detecta o .mp4 aqui
+                "foto": "DATAS_COMEMORATIVAS_EVENTOS/FLYER_DE_ANO_NOVO.mp4",
                 "cargo": " ",
                 "anoNascimento": "",
                 "img_temp": "N"
             },
-
             {
                 "nome": "VIAGEM DO ROCK MOTO FEST - Tanguá - RJ 16 a 18 de Janeiro ",
                 "data": "18-01-2026",
                 "foto": "DATAS_COMEMORATIVAS_EVENTOS/MOTO_FEST_TANGUA_TEMP.jpeg",
                 "cargo": "",
                 "anoNascimento": "",
-                "img_temp": "S"
+                "img_temp": "S",
+                "diasAntes": 15
             },
-            
             {
                 "nome": "XXIX OSTRAS CYCLE - ENCONTRO INTERNACIONAL DE MOTOCICICLISTAS - 15 a 19 de Abril ",
                 "data": "19-04-2026",
                 "foto": "DATAS_COMEMORATIVAS_EVENTOS/TEMP_OstrasCycle2026.png",
                 "cargo": "",
                 "anoNascimento": "",
-                "img_temp": "S"
+                "img_temp": "S",
+                "diasAntes": 20
             },
             {
                 "nome": "20 DE NOVEMBRO DIA NACIONAL DA CONSCIÊNCIA NEGRA",
@@ -212,7 +212,8 @@
                 "cargo": "Trajano de Moraes /RJ - Brasil",
                 "anoNascimento": "",
                 "img_temp": "S",
-                "link": "https://mototour.com.br/1-trajano-moto-fest"
+                "link": "https://mototour.com.br/1-trajano-moto-fest",
+                "diasAntes": 20
             },
             {
                 "nome": "26º Encontro Nacional de Motociclistas De 05 à 08 de Fevereiro - Clique Aqui",
@@ -221,44 +222,56 @@
                 "cargo": "Barbacena MG",
                 "anoNascimento": "",
                 "img_temp": "S",
-                "link": "https://mototour.com.br/26-encontro-nacional-de-motociclistas"
+                "link": "https://mototour.com.br/26-encontro-nacional-de-motociclistas",
+                "diasAntes": 20
             }
         ];
 
-        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        // Quantidade padrão de dias antes do evento para o card começar a ser exibido
+        const DIAS_PADRAO_ANTECEDENCIA = 5;
 
-        function obterMesAtual() {
-            return new Date().getMonth() + 1;
-        }
+        function filtrarProximasDatas() {
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0); // Zera hora para calcular dias exatos
+            const anoAtual = hoje.getFullYear();
 
-        function obterNomeMes(mes) {
-            return meses[mes - 1];
-        }
+            return datasComemorativas.filter(item => {
+                const parts = item.data.split('-');
+                const dia = parseInt(parts[0], 10);
+                const mes = parseInt(parts[1], 10);
+                let ano = parts.length === 3 ? parseInt(parts[2], 10) : anoAtual;
 
-        function filtrarDatasDoMes(mes) {
-            const dataAtual = new Date();
-            const diaAtual = dataAtual.getDate();
-            const anoAtual = dataAtual.getFullYear();
+                // Monta a data do evento (mês em JavaScript vai de 0 a 11)
+                let dataEvento = new Date(ano, mes - 1, dia);
+                dataEvento.setHours(0, 0, 0, 0);
 
-            return datasComemorativas.filter(data => {
-                const isTemp = data.img_temp === 'S';
-                const dataParts = data.data.split('-');
-                let diaEvento, mesEvento, anoEvento = anoAtual;
-
-                if (isTemp && dataParts.length === 3) {
-                    diaEvento = parseInt(dataParts[0]);
-                    mesEvento = parseInt(dataParts[1]);
-                    anoEvento = parseInt(dataParts[2]);
-                    if (anoEvento !== anoAtual) return false;
-                } else if (dataParts.length === 2) {
-                    diaEvento = parseInt(dataParts[0]);
-                    mesEvento = parseInt(dataParts[1]);
-                } else {
-                    return false;
+                // Se a data for anual (sem ano fixo) e já passou no ano corrente, calcula para o próximo ano
+                if (parts.length === 2 && dataEvento < hoje) {
+                    dataEvento.setFullYear(anoAtual + 1);
                 }
-                
-                if (mesEvento !== mes) return false;
-                return diaEvento >= diaAtual;
+
+                // Diferença em dias
+                const diferencaTempo = dataEvento.getTime() - hoje.getTime();
+                const diferencaDias = Math.ceil(diferencaTempo / (1000 * 60 * 60 * 24));
+
+                // Usa diasAntes individual do item ou o padrão (5 dias)
+                const antecedencia = item.diasAntes ? item.diasAntes : DIAS_PADRAO_ANTECEDENCIA;
+
+                // Exibe se o evento for hoje (0) ou se faltar até o limite de antecedência
+                return diferencaDias >= 0 && diferencaDias <= antecedencia;
+            }).sort((a, b) => {
+                // Ordena para exibir sempre o mais próximo primeiro
+                const partsA = a.data.split('-');
+                const partsB = b.data.split('-');
+                const anoAtualRef = new Date().getFullYear();
+
+                let dataA = new Date(partsA[2] || anoAtualRef, partsA[1] - 1, partsA[0]);
+                let dataB = new Date(partsB[2] || anoAtualRef, partsB[1] - 1, partsB[0]);
+
+                if (partsA.length === 2 && dataA < hoje) dataA.setFullYear(anoAtualRef + 1);
+                if (partsB.length === 2 && dataB < hoje) dataB.setFullYear(anoAtualRef + 1);
+
+                return dataA - dataB;
             });
         }
         
@@ -272,15 +285,11 @@
             const age = data.anoNascimento && data.anoNascimento !== "" ? currentYear - data.anoNascimento : null;
             const ageDisplay = age !== null ? `<p class="idade">${age} anos</p>` : '';
 
-            // --- INÍCIO DAS LINHAS ALTERADAS ---
-            // ALTERAÇÃO: Adicionada detecção de extensão para decidir entre imagem ou vídeo
+            // Detecta se é arquivo .mp4 para usar a tag <video>, senão usa <img>
             const ehVideo = data.foto.toLowerCase().endsWith('.mp4');
-            
-            // ALTERAÇÃO: Se for vídeo, usa a tag <video> com autoplay e loop. Se não, usa <img>.
             const midiaHTML = ehVideo 
                 ? `<video src="${data.foto}" autoplay loop muted playsinline></video>`
                 : `<img src="${data.foto}" alt="Foto de ${data.nome}" onerror="this.src='FACA.jpg'">`;
-            // --- FIM DAS LINHAS ALTERADAS ---
 
             const cardContent = `
                 ${midiaHTML}
@@ -300,14 +309,13 @@
         }
 
         function exibirDatasComemorativas() {
-            const mesAtual = obterMesAtual();
-            const datasDoMes = filtrarDatasDoMes(mesAtual);
+            const datasFiltradas = filtrarProximasDatas();
             const container = document.getElementById('datas-container');
             
-            if (datasDoMes.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: var(--cor-branco); font-size: 1.2em; margin: 50px 0; grid-column: 1 / -1;"></p>';
+            if (datasFiltradas.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--cor-branco); font-size: 1.2em; margin: 50px 0; grid-column: 1 / -1;">Nenhum evento ou data comemorativa nos próximos dias.</p>';
             } else {
-                container.innerHTML = datasDoMes.map(data => criarCardData(data)).join('');
+                container.innerHTML = datasFiltradas.map(data => criarCardData(data)).join('');
             }
         }
 
